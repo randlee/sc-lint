@@ -33,6 +33,7 @@ class LineLimitConfig:
     max_production_lines: int | None = None
     max_scoped_code_lines: int | None = None
     exclusions: dict[str, str] | None = None
+    crate_budgets: dict[str, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -89,12 +90,19 @@ def load_config(repo_root: Path, config_path: str | None = None) -> LineLimitCon
     exclusions = config.get("exclusions", {})
     if not isinstance(exclusions, dict):
         raise AdapterError("config", "[line_counts.exclusions] must be a TOML table")
+    budgets = config.get("crate_budgets", {})
+    if not isinstance(budgets, dict):
+        raise AdapterError("config", "[line_counts.crate_budgets] must be a TOML table")
+    for name, budget in budgets.items():
+        if type(budget) is not int or budget <= 0:
+            raise AdapterError("config", f"[line_counts.crate_budgets].{name} must be a positive integer")
 
     return LineLimitConfig(
         max_total_lines=parse_limit("max_total_lines"),
         max_production_lines=parse_limit("max_production_lines"),
         max_scoped_code_lines=parse_limit("max_scoped_code_lines"),
         exclusions={str(path): str(reason) for path, reason in exclusions.items()},
+        crate_budgets=budgets,
     )
 
 
@@ -168,6 +176,10 @@ def evaluate_limits(counts: list[FileCounts], config: LineLimitConfig) -> list[s
             failures.append(
                 f"{item.path}: prod+test={item.scoped_code_lines} exceeds limit {config.max_scoped_code_lines}"
             )
+    for total in crate_totals(counts):
+        budget = (config.crate_budgets or {}).get(total.crate_name)
+        if budget is not None and total.production_lines > budget:
+            failures.append(f"{total.crate_name}: crate prod={total.production_lines} exceeds budget {budget}")
     return failures
 
 
@@ -179,11 +191,15 @@ def limit_summary(config: LineLimitConfig) -> str:
         parts.append(f"prod<={config.max_production_lines}")
     if config.max_scoped_code_lines is not None:
         parts.append(f"prod+test<={config.max_scoped_code_lines}")
+    if config.crate_budgets:
+        parts.append("crate budgets=" + str(len(config.crate_budgets)))
     return ", ".join(parts) if parts else "no active limits"
 
 
 def build_data(repo_root: Path, counts: list[FileCounts], config: LineLimitConfig, failures: list[str], elapsed_ms: int) -> dict:
     output_dir = reset_findings_dir(repo_root, TOOL_NAME)
+    workspace_names = {path.parent.name for path in workspace_manifest_paths(repo_root)}
+    notices = [f"budgeted crate {name} not in workspace" for name in sorted(config.crate_budgets or {}) if name not in workspace_names]
     crate_summary = [
         {
             "crate": total.crate_name,
@@ -201,13 +217,14 @@ def build_data(repo_root: Path, counts: list[FileCounts], config: LineLimitConfi
             "source file size limits satisfied"
             if not failures
             else "source file size limits exceeded"
-        ),
+        ) + ("; " + "; ".join(notices) if notices else ""),
         "limits": {
             "summary": limit_summary(config),
             "max_total_lines": config.max_total_lines,
             "max_production_lines": config.max_production_lines,
             "max_scoped_code_lines": config.max_scoped_code_lines,
             "exclusions": config.exclusions or {},
+            "crate_budgets": config.crate_budgets or {},
         },
         "files": [
             {
@@ -222,6 +239,7 @@ def build_data(repo_root: Path, counts: list[FileCounts], config: LineLimitConfi
         ],
         "crate_totals": crate_summary,
         "findings": failures,
+        "notices": notices,
         "elapsed_ms": elapsed_ms,
     }
     write_json(output_dir / "summary.json", data)
@@ -259,6 +277,8 @@ def main(argv: list[str]) -> int:
 
         print(f"line-counts {'passed' if not failures else 'failed'}")
         print(f"active limits: {data['limits']['summary']}")
+        for notice in data["notices"]:
+            print(notice)
         if failures:
             for failure in failures:
                 print(failure)
