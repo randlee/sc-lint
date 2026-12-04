@@ -217,7 +217,7 @@ def build_data(repo_root: Path, counts: list[FileCounts], config: LineLimitConfi
             "source file size limits satisfied"
             if not failures
             else "source file size limits exceeded"
-        ) + ("; " + "; ".join(notices) if notices else ""),
+        ) + ("; " + "; ".join(failures + notices) if failures or notices else ""),
         "limits": {
             "summary": limit_summary(config),
             "max_total_lines": config.max_total_lines,

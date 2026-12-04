@@ -167,6 +167,11 @@ Current implementation status:
   - a stale baseline allowance (its function shrank or went away) fails the gate until `--write-baseline` ratchets it down, so a recorded allowance never permits regrowth
 - `lint.line-counts`
   - implemented Python-adapter lint path
+  - optional `[line_counts.crate_budgets]` maps workspace crate directory names to positive
+    production-line budgets; a crate over its budget fails, equality passes, and undeclared
+    crates are not checked. A name absent from the workspace produces a non-failing notice.
+    Zero, negative and non-integer budgets are configuration errors. JSON echoes the table
+    in `data.limits.crate_budgets`.
 - `lint.identity-literals`
   - implemented Python-adapter lint path
 - `view.findings`
@@ -213,7 +218,7 @@ Business-verdict behavior:
 - planned, not implemented: `sc-lint check interfaces` is a business-verdict command rather than a
   transport or protocol failure surface
 - `sc-lint check interfaces` is planned, not implemented; `CheckTarget` offers only `native` and `xwin`, so the CLI rejects it as an unknown target (`cli.parse_error`, `usage`, exit `2`). Once implemented it is intended to be a business-verdict command (REQ-CLI-005J).
-- `lint sc-boundary`, `lint sc-portability` and `lint sc-runtime` now exit `10`
+- `lint sc-boundary`, `lint sc-portability`, `lint sc-runtime` and `lint line-counts` now exit `10`
   when `data.status = "fail"`; the envelope remains `ok: true`
 
 The implemented field names are stable for the Phase A bootstrap line.
@@ -664,8 +669,8 @@ Exit codes remain top-level CLI concerns.
 Current CLI exit-code mapping:
 
 - `0`
-  - command completed successfully; analyzer lint commands use this for a
-    passing verdict, while a failed analyzer verdict uses code `10`
+  - command completed successfully; analyzer lints and `lint line-counts` use
+    this for a passing verdict, while a failed verdict uses code `10`
 - `1`
   - top-level internal failure
 - `2`
@@ -680,7 +685,7 @@ Current CLI exit-code mapping:
 - `6`
   - delegated backend protocol failure
 - `10`
-  - `lint sc-boundary`, `lint sc-portability` or `lint sc-runtime` completed
+  - `lint sc-boundary`, `lint sc-portability`, `lint sc-runtime` or `lint line-counts` completed
     with `data.status = "fail"` (business verdict; the envelope stays
     `ok: true`)
 

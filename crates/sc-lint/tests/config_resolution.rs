@@ -132,6 +132,57 @@ fn line_counts_crate_budget_is_a_real_cli_verdict() {
     );
 }
 
+#[test]
+fn line_counts_human_verdict_names_every_exceeded_crate() {
+    let sandbox = Sandbox::fixture();
+    sandbox.write(
+        "Cargo.toml",
+        "[workspace]\nmembers = [\"crates/first\", \"crates/second\"]\nresolver = \"2\"\n",
+    );
+    for name in ["first", "second"] {
+        sandbox.write(
+            &format!("crates/{name}/Cargo.toml"),
+            &format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n"),
+        );
+        sandbox.write(
+            &format!("crates/{name}/src/lib.rs"),
+            "pub fn a() {}\npub fn b() {}\n",
+        );
+    }
+    sandbox.write(
+        "sc-lint.toml",
+        "[line_counts.crate_budgets]\nfirst = 1\nsecond = 1\n",
+    );
+    let mut command = Command::new(env!("CARGO_BIN_EXE_sc-lint"));
+    for (key, _) in std::env::vars_os() {
+        if key.to_string_lossy().starts_with("ATM_") {
+            command.env_remove(key);
+        }
+    }
+    let output = command
+        .current_dir(sandbox.path(""))
+        .env("ATM_HOME", sandbox.atm.path().join("home"))
+        .env("ATM_CONFIG_HOME", sandbox.atm.path().join("config-home"))
+        .args([
+            "--root",
+            sandbox.path("").to_str().expect("UTF-8 root"),
+            "lint",
+            "line-counts",
+        ])
+        .output()
+        .expect("sc-lint runs");
+    assert_eq!(output.status.code(), Some(10));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("first: crate prod=2 exceeds budget 1"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("second: crate prod=2 exceeds budget 1"),
+        "{stdout}"
+    );
+}
+
 /// A tmp-dir tree plus an isolated ATM home, so no test touches the
 /// developer's ATM state.
 struct Sandbox {
