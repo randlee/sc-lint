@@ -188,7 +188,8 @@ pub(crate) fn verdict_exit_code(command_id: command::CommandId, data: Option<&Va
         .and_then(|value| value.get(consts::FIELD_STATUS))
         .and_then(Value::as_str)
         == Some(consts::STATUS_FAIL);
-    if command_id.is_analyzer_lint() && failed {
+    if (command_id.is_analyzer_lint() || command_id == command::CommandId::LintLineCounts) && failed
+    {
         consts::EXIT_VERDICT_FAIL
     } else {
         consts::EXIT_SUCCESS

@@ -158,7 +158,10 @@ fn adapter_process_outcome(
     }
     let mut data = parsed.data.unwrap_or_else(|| json!({}));
     let status = data.get(consts::FIELD_STATUS).and_then(Value::as_str);
-    if exit_code != Some(0) || status == Some(consts::STATUS_FAIL) {
+    let line_counts_verdict = tool == PythonTool::LineCounts
+        && exit_code == Some(1)
+        && status == Some(consts::STATUS_FAIL);
+    if !line_counts_verdict && (exit_code != Some(0) || status == Some(consts::STATUS_FAIL)) {
         let error = CliError::backend_failure(parsed.summary)
             .with_detail(consts::FIELD_TOOL, json!(tool.tool_name()))
             .with_detail(consts::FIELD_SCRIPT, json!(tool.script_relative_path()))

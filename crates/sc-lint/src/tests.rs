@@ -238,10 +238,13 @@ fn cli_contract_documents_current_business_verdict_exit_codes() {
     assert!(contract.contains("`sc-lint check interfaces` is planned, not implemented"));
     assert!(!contract.contains("currently exits `0` for a completed comparison"));
     assert!(contract.contains(
-        "`lint sc-boundary`, `lint sc-portability` and `lint sc-runtime` now exit `10` when `data.status = \"fail\"`; the envelope remains `ok: true`"
+        "`lint sc-boundary`, `lint sc-portability`, `lint sc-runtime` and `lint line-counts` now exit `10` when `data.status = \"fail\"`; the envelope remains `ok: true`"
     ));
     assert!(contract.contains(
-        "command completed successfully; analyzer lint commands use this for a passing verdict, while a failed analyzer verdict uses code `10`"
+        "command completed successfully; analyzer lints and `lint line-counts` use this for a passing verdict, while a failed verdict uses code `10`"
+    ));
+    assert!(contract.contains(
+        "`lint sc-boundary`, `lint sc-portability`, `lint sc-runtime` or `lint line-counts` completed with `data.status = \"fail\"`"
     ));
 
     let ParsedInvocation::Immediate(outcome) =

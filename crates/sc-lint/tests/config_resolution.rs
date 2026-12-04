@@ -51,6 +51,138 @@ if __name__ == "__main__":
     raise SystemExit(main(sys.argv))
 "#;
 
+#[test]
+fn line_counts_crate_budget_is_a_real_cli_verdict() {
+    let sandbox = Sandbox::fixture();
+    sandbox.write(
+        "Cargo.toml",
+        "[workspace]\nmembers = [\"crates/demo\"]\nresolver = \"2\"\n",
+    );
+    sandbox.write(
+        "crates/demo/Cargo.toml",
+        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+    );
+    sandbox.write("crates/demo/src/lib.rs", "pub fn a() {}\npub fn b() {}\n");
+    for (budget, expected) in [(1, 10), (2, 0), (3, 0)] {
+        sandbox.write(
+            "sc-lint.toml",
+            &format!("[line_counts.crate_budgets]\ndemo = {budget}\n"),
+        );
+        let output = sandbox.line_counts();
+        assert_eq!(
+            output.status.code(),
+            Some(expected),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let envelope: Value = serde_json::from_slice(&output.stdout).expect("JSON envelope");
+        assert_eq!(envelope["ok"], true);
+        assert_eq!(envelope["data"]["limits"]["crate_budgets"]["demo"], budget);
+        assert_eq!(
+            envelope["data"]["status"],
+            if expected == 0 { "pass" } else { "fail" }
+        );
+        if expected == 10 {
+            assert_eq!(
+                envelope["data"]["findings"][0],
+                "demo: crate prod=2 exceeds budget 1"
+            );
+        }
+    }
+    sandbox.write("sc-lint.toml", "[line_counts]\nmax_production_lines = 1\n");
+    let per_file = sandbox.line_counts();
+    assert_eq!(per_file.status.code(), Some(10));
+    let envelope: Value = serde_json::from_slice(&per_file.stdout).expect("JSON envelope");
+    assert_eq!(envelope["ok"], true);
+    assert_eq!(envelope["data"]["status"], "fail");
+    assert!(
+        envelope["data"]["findings"][0]
+            .as_str()
+            .expect("finding")
+            .contains("prod=2 exceeds limit 1")
+    );
+    sandbox.write("sc-lint.toml", "[line_counts.crate_budgets]\ndemo = 0\n");
+    let invalid = sandbox.line_counts();
+    assert_eq!(invalid.status.code(), Some(3));
+    let error: Value = serde_json::from_slice(&invalid.stderr).expect("JSON envelope");
+    assert_eq!(error["error"]["kind"], "config");
+
+    sandbox.write("sc-lint.toml", "[line_counts.crate_budgets]\nfuture = 1\n");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_sc-lint"));
+    for (key, _) in std::env::vars_os() {
+        if key.to_string_lossy().starts_with("ATM_") {
+            command.env_remove(key);
+        }
+    }
+    let notice = command
+        .current_dir(sandbox.path(""))
+        .env("ATM_HOME", sandbox.atm.path().join("home"))
+        .env("ATM_CONFIG_HOME", sandbox.atm.path().join("config-home"))
+        .args([
+            "--root",
+            sandbox.path("").to_str().expect("UTF-8 root"),
+            "lint",
+            "line-counts",
+        ])
+        .output()
+        .expect("sc-lint runs");
+    assert_eq!(notice.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&notice.stdout).contains("budgeted crate future not in workspace")
+    );
+}
+
+#[test]
+fn line_counts_human_verdict_names_every_exceeded_crate() {
+    let sandbox = Sandbox::fixture();
+    sandbox.write(
+        "Cargo.toml",
+        "[workspace]\nmembers = [\"crates/first\", \"crates/second\"]\nresolver = \"2\"\n",
+    );
+    for name in ["first", "second"] {
+        sandbox.write(
+            &format!("crates/{name}/Cargo.toml"),
+            &format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n"),
+        );
+        sandbox.write(
+            &format!("crates/{name}/src/lib.rs"),
+            "pub fn a() {}\npub fn b() {}\n",
+        );
+    }
+    sandbox.write(
+        "sc-lint.toml",
+        "[line_counts.crate_budgets]\nfirst = 1\nsecond = 1\n",
+    );
+    let mut command = Command::new(env!("CARGO_BIN_EXE_sc-lint"));
+    for (key, _) in std::env::vars_os() {
+        if key.to_string_lossy().starts_with("ATM_") {
+            command.env_remove(key);
+        }
+    }
+    let output = command
+        .current_dir(sandbox.path(""))
+        .env("ATM_HOME", sandbox.atm.path().join("home"))
+        .env("ATM_CONFIG_HOME", sandbox.atm.path().join("config-home"))
+        .args([
+            "--root",
+            sandbox.path("").to_str().expect("UTF-8 root"),
+            "lint",
+            "line-counts",
+        ])
+        .output()
+        .expect("sc-lint runs");
+    assert_eq!(output.status.code(), Some(10));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("first: crate prod=2 exceeds budget 1"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("second: crate prod=2 exceeds budget 1"),
+        "{stdout}"
+    );
+}
+
 /// A tmp-dir tree plus an isolated ATM home, so no test touches the
 /// developer's ATM state.
 struct Sandbox {
