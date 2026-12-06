@@ -109,6 +109,26 @@ mod tests {
     }
 
     #[test]
+    fn record_expansion_is_noop_and_rejects_malformed_ids() {
+        let item = quote!(
+            pub struct Example;
+        );
+        let expanded =
+            expand_sc_lint(quote!(record("REQ-STO-0101", "ADR-RUN-0026")), item.clone()).unwrap();
+        assert_eq!(expanded.to_string(), item.to_string());
+        for args in [quote!(record()), quote!(record("REQ-STO-101"))] {
+            let error = expand_sc_lint(args, item.clone()).unwrap_err();
+            assert!(
+                error
+                    .to_compile_error()
+                    .to_string()
+                    .contains("compile_error"),
+                "{error}"
+            );
+        }
+    }
+
+    #[test]
     fn site_allow_macro_accepts_valid_input_and_reports_structured_errors() {
         let item = quote!(
             #[cfg(unix)]

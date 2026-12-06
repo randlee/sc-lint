@@ -17,6 +17,9 @@ policy declarations that analyzers later inspect, such as:
 - `#[sc_lint(boundary.internal_only)]`
 - `#[sc_lint(boundary.forbid_external_impls)]`
 - approved `boundary.allow(...)` cycle suppressors
+- `#[sc_lint(record("REQ-STO-0101", "ADR-RUN-0026"))]` record links (stub:
+  only the id shape `(REQ|NFR|ADR)-<AREA>-<4 digits>` is checked; no
+  record-file lookup or analyzer enforcement yet)
 
 The crate stays intentionally thin: it provides the attribute namespace and
 syntax acceptance while the analyzers own semantic enforcement.

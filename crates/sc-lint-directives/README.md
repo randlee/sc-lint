@@ -17,6 +17,8 @@ interpretation of supported `sc_lint` attributes, including:
 - boundary declarations such as `boundary.internal_only`
 - boundary declarations such as `boundary.forbid_external_impls`
 - approved local allow directives for specific cycle categories
+- `record("REQ-STO-0101", ...)` record links, parsed as `Directive::Record`
+  with the id shape checked (stub; no analyzer reads them yet)
 
 Centralizing directive parsing here prevents drift between proc-macro expansion
 and backend analyzer ingestion.
