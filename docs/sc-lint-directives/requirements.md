@@ -37,6 +37,13 @@ The crate provides one canonical parse model for supported source directives.
   `DirectiveError::from_diagnostic` maps a foreign `syn` parse error to
   `DIRECTIVE.SITE_ALLOW.SYNTAX_ERROR`, and `UNKNOWN_ELEMENT` is reserved for
   unsupported elements.
+- Record links (stub, Rand 2026-12-06: "add sc-lint attribute stub so we
+  can start to use"): `record("REQ-STO-0101", "ADR-RUN-0026", ...)` takes one
+  or more string-literal ids matching `^(REQ|NFR|ADR)-[A-Z0-9]+-\d{4}$`,
+  trailing comma allowed, and is represented as `Directive::Record`. An empty
+  list or a malformed id is a parse error, which the proc macro reports as
+  `compile_error!`. Ids are not checked against record files and no analyzer
+  reads them yet; boundary, portability and runtime ignore them.
 
 ## Scope Rules
 
@@ -46,7 +53,7 @@ The crate provides one canonical parse model for supported source directives.
   existing valid forms and their interpretation.
 - Site allowance grammar is `args := element ("," element)* ","?`, where
   `element := boundary-scoped | allow(rule_id ("," rule_id)* ","?) |
-  reason = "literal"` and `rule_id := IDENT ("-" IDENT)* "-" INT`.
+  reason = "literal" | record("id" ("," "id")* ","?)` and `rule_id := IDENT ("-" IDENT)* "-" INT`.
   Rule ids are unquoted tokens; allowance order is free and a trailing comma
   is accepted. One `allow(...)` and one non-empty string-literal reason are
   required. Boundary directives remain unchanged and may coexist with a site

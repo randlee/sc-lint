@@ -36,7 +36,7 @@ fn parse_lint_attributes(attrs: &[Attribute]) -> Result<Vec<LintAttribute>> {
                         values,
                     });
                 }
-                Directive::SiteAllow { .. } => {}
+                Directive::SiteAllow { .. } | Directive::Record(_) => {}
                 Directive::InternalOnly => {
                     parsed.push(LintAttribute {
                         scope: "boundary",

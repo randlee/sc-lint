@@ -36,6 +36,13 @@ pub enum Directive {
     },
     InternalOnly,
     ForbidExternalImpls,
+    /// `record("REQ-STO-0101", ...)`: record ids the item implements. Only the
+    /// id shape is checked; no analyzer reads it yet.
+    Record(Vec<String>),
+}
+
+mod kw {
+    syn::custom_keyword!(record);
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -273,6 +280,8 @@ impl AttributeInput {
         while !input.is_empty() {
             if input.peek(Ident) && input.peek2(Token![.]) {
                 directives.push(parse_directive(input)?);
+            } else if input.peek(kw::record) {
+                directives.push(parse_record(input)?);
             } else {
                 parts.parse_element(input)?;
             }
@@ -450,6 +459,46 @@ fn parse_rule_id(input: ParseStream<'_>) -> TypedResult<SiteRuleId> {
         }
     }
     SiteRuleId::parse(rule).map_err(|error| ParseFailure::Structured(input.span(), error))
+}
+
+fn parse_record(input: ParseStream<'_>) -> Result<Directive> {
+    let keyword = input.parse::<kw::record>()?;
+    let content;
+    syn::parenthesized!(content in input);
+    let ids = content.parse_terminated(<LitStr as Parse>::parse, Token![,])?;
+    if ids.is_empty() {
+        return Err(Error::new(
+            keyword.span,
+            "record requires at least one record id, for example record(\"REQ-STO-0101\")",
+        ));
+    }
+    ids.iter()
+        .map(|lit| {
+            let id = lit.value();
+            if is_record_id(&id) {
+                Ok(id)
+            } else {
+                Err(Error::new(
+                    lit.span(),
+                    format!("malformed record id `{id}`; expected REQ|NFR|ADR-<AREA>-<4 digits>, for example REQ-STO-0101"),
+                ))
+            }
+        })
+        .collect::<Result<Vec<_>>>()
+        .map(Directive::Record)
+}
+
+/// Matches `^(REQ|NFR|ADR)-[A-Z0-9]+-\d{4}$`.
+fn is_record_id(id: &str) -> bool {
+    let mut parts = id.split('-');
+    matches!(
+        (parts.next(), parts.next(), parts.next(), parts.next()),
+        (Some("REQ" | "NFR" | "ADR"), Some(area), Some(number), None)
+            if !area.is_empty()
+                && area.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+                && number.len() == 4
+                && number.bytes().all(|b| b.is_ascii_digit())
+    )
 }
 
 pub(crate) fn parse_directive(input: ParseStream<'_>) -> Result<Directive> {
@@ -770,6 +819,73 @@ mod tests {
     fn rejects_unknown_boundary_directive() {
         let error = syn::parse2::<AttributeInput>(quote!(boundary.unknown)).unwrap_err();
         assert!(error.to_string().contains("unsupported boundary directive"));
+    }
+}
+
+#[cfg(test)]
+mod record_tests {
+    use super::*;
+    use quote::quote;
+    #[test]
+    fn record_accepts_well_formed_ids_alongside_other_directives() {
+        for (tokens, expected) in [
+            (quote!(record("REQ-STO-0101")), vec!["REQ-STO-0101"]),
+            (
+                quote!(record("REQ-STO-0101", "ADR-RUN-0026", "NFR-A1-0000",)),
+                vec!["REQ-STO-0101", "ADR-RUN-0026", "NFR-A1-0000"],
+            ),
+        ] {
+            let parsed: AttributeInput = syn::parse2(tokens).unwrap();
+            assert_eq!(
+                parsed.directives,
+                vec![Directive::Record(
+                    expected.into_iter().map(String::from).collect()
+                )]
+            );
+        }
+        let combined: AttributeInput = syn::parse2(quote!(
+            boundary.internal_only,
+            record("REQ-STO-0101"),
+            allow(PORT - 010),
+            reason = "x"
+        ))
+        .unwrap();
+        assert!(matches!(
+            &combined.directives[..],
+            [Directive::InternalOnly, Directive::Record(ids), Directive::SiteAllow { .. }]
+                if ids == &["REQ-STO-0101"]
+        ));
+    }
+    #[test]
+    fn record_rejects_empty_list_and_malformed_ids() {
+        let error = syn::parse2::<AttributeInput>(quote!(record())).unwrap_err();
+        assert!(
+            error.to_string().contains("at least one record id"),
+            "{error}"
+        );
+        for bad in [
+            "",
+            "REQ-STO-101",
+            "REQ-STO-01010",
+            "TODO-STO-0101",
+            "REQ-sto-0101",
+            "REQ--0101",
+            "REQ-STO-0101-X",
+            " REQ-STO-0101",
+            "REQ-STO-01a1",
+        ] {
+            let error =
+                syn::parse2::<AttributeInput>(quote!(record("REQ-A-0001", #bad))).expect_err(bad);
+            assert!(
+                error.to_string().contains("malformed record id"),
+                "{bad}: {error}"
+            );
+        }
+        let error = syn::parse2::<AttributeInput>(quote!(record(REQ - STO - 0101))).unwrap_err();
+        assert!(
+            error.to_string().contains("expected string literal"),
+            "{error}"
+        );
     }
 }
 
