@@ -81,6 +81,7 @@ pub(crate) enum CommandId {
     LintFull,
     LintFunctionLength,
     LintIdentityLiterals,
+    LintDuplicateLiterals,
     LintLineCounts,
     LintScBoundary,
     LintScPortability,
@@ -146,6 +147,7 @@ impl CommandId {
                 crate::LintTarget::FunctionLength => Self::LintFunctionLength,
                 crate::LintTarget::LineCounts => Self::LintLineCounts,
                 crate::LintTarget::IdentityLiterals => Self::LintIdentityLiterals,
+                crate::LintTarget::DuplicateLiterals => Self::LintDuplicateLiterals,
                 crate::LintTarget::Fast => Self::LintFast,
                 crate::LintTarget::Full => Self::LintFull,
                 crate::LintTarget::Ci if *consumer => Self::ConsumerLintCi,
@@ -194,6 +196,7 @@ impl CommandId {
             Self::LintFast => "lint.fast",
             Self::LintFull => "lint.full",
             Self::LintIdentityLiterals => "lint.identity-literals",
+            Self::LintDuplicateLiterals => "lint.duplicate-literals",
             Self::LintFunctionLength => "lint.function-length",
             Self::LintLineCounts => "lint.line-counts",
             Self::LintScBoundary => consts::CMD_BOUNDARY,
@@ -227,6 +230,7 @@ impl CommandId {
             | Self::LintFull
             | Self::LintFunctionLength
             | Self::LintIdentityLiterals
+            | Self::LintDuplicateLiterals
             | Self::LintLineCounts
             | Self::Version
             | Self::ViewFindings
@@ -248,6 +252,7 @@ impl CommandId {
             Self::LintCi | Self::LintFast | Self::LintFull => "lint profile orchestration path",
             Self::ConsumerLintCi => "consumer lint profile orchestration",
             Self::LintIdentityLiterals => "python-backed identity literal lint path",
+            Self::LintDuplicateLiterals => "python-backed duplicate literal lint path",
             Self::LintFunctionLength => "python-backed function-length lint path",
             Self::LintLineCounts => "python-backed line-count lint path",
             Self::LintScBoundary => "boundary analyzer command path",
@@ -291,6 +296,7 @@ impl CommandId {
             Self::LintFunctionLength => Some(python_adapter::PythonTool::FunctionLength),
             Self::LintLineCounts => Some(python_adapter::PythonTool::LineCounts),
             Self::LintIdentityLiterals => Some(python_adapter::PythonTool::IdentityLiterals),
+            Self::LintDuplicateLiterals => Some(python_adapter::PythonTool::DuplicateLiterals),
             Self::ViewFindings => Some(python_adapter::PythonTool::ViewFindings),
             _ => None,
         }
@@ -693,6 +699,10 @@ pub(crate) fn execute(
         CommandId::LintIdentityLiterals => python_adapter::run_python_tool(
             loaded_config,
             python_adapter::PythonTool::IdentityLiterals,
+        ),
+        CommandId::LintDuplicateLiterals => python_adapter::run_python_tool(
+            loaded_config,
+            python_adapter::PythonTool::DuplicateLiterals,
         ),
         CommandId::LintFast => {
             workflow::run_lint_profile(loaded_config, crate::cli::LintProfile::Fast)

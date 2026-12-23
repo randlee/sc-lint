@@ -174,6 +174,8 @@ Current implementation status:
     in `data.limits.crate_budgets`.
 - `lint.identity-literals`
   - implemented Python-adapter lint path
+- `lint.duplicate-literals`
+  - implemented Python-adapter lint path; not part of any built-in profile
 - `view.findings`
   - implemented Python-adapter view path
 - `view.graph`

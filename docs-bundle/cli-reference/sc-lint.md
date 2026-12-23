@@ -112,7 +112,7 @@ Usage: sc-lint lint [OPTIONS] <TARGET>
 
 **Arguments:**
 
-- `target` *(required)* — choices: `sc-boundary, sc-portability, sc-runtime, function-length, line-counts, identity-literals, fast, full, ci`
+- `target` *(required)* — choices: `sc-boundary, sc-portability, sc-runtime, function-length, line-counts, identity-literals, duplicate-literals, fast, full, ci`
 
 **Options:**
 

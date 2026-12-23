@@ -370,6 +370,11 @@ pub enum LintTarget {
         help = "Check configured identity and sentinel literals"
     )]
     IdentityLiterals,
+    #[value(
+        name = "duplicate-literals",
+        help = "Check for string literals repeated within a crate"
+    )]
+    DuplicateLiterals,
     #[value(name = "fast", help = "Run the source-maintainer fast lint profile")]
     Fast,
     #[value(
@@ -393,6 +398,7 @@ impl LintTarget {
             Self::FunctionLength => "function-length",
             Self::LineCounts => "line-counts",
             Self::IdentityLiterals => "identity-literals",
+            Self::DuplicateLiterals => "duplicate-literals",
             Self::Fast => "fast",
             Self::Full => "full",
             Self::Ci => "ci",
@@ -409,7 +415,8 @@ impl LintTarget {
             | Self::ScRuntime
             | Self::FunctionLength
             | Self::LineCounts
-            | Self::IdentityLiterals => None,
+            | Self::IdentityLiterals
+            | Self::DuplicateLiterals => None,
         }
     }
 }
