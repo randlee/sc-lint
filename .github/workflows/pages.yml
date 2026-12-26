@@ -2,7 +2,7 @@ name: Deploy GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [develop, main]   # develop publishes the site; main kept for release-day deploys
     paths:
       - "site/**"
       - ".github/workflows/pages.yml"
