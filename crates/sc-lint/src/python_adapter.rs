@@ -24,6 +24,7 @@ pub(crate) enum PythonTool {
     FunctionLength,
     LineCounts,
     IdentityLiterals,
+    DuplicateLiterals,
     ViewFindings,
 }
 
@@ -33,6 +34,7 @@ impl PythonTool {
             Self::FunctionLength => "sc-lint-function-length",
             Self::LineCounts => "sc-lint-line-counts",
             Self::IdentityLiterals => "sc-lint-identity-literals",
+            Self::DuplicateLiterals => "sc-lint-duplicate-literals",
             Self::ViewFindings => "sc-lint-view-findings",
         }
     }
@@ -43,6 +45,7 @@ impl PythonTool {
             Self::FunctionLength => "sc_lint.lint_function_length",
             Self::LineCounts => "sc_lint.lint_line_counts",
             Self::IdentityLiterals => "sc_lint.lint_identity_literals",
+            Self::DuplicateLiterals => "sc_lint.lint_duplicate_literals",
             Self::ViewFindings => "sc_lint.view_findings",
         }
     }
@@ -52,6 +55,7 @@ impl PythonTool {
             Self::FunctionLength => "function_length",
             Self::LineCounts => "line_counts",
             Self::IdentityLiterals => "identities",
+            Self::DuplicateLiterals => "duplicate_literals",
             Self::ViewFindings => "view.findings",
         }
     }

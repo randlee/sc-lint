@@ -42,6 +42,25 @@ failing status when a bundled test fails. It complements the consumer's
 separately declared `just test` profile; it does not replace it. See the
 [CI guide](./ci.md#consumer-workflow) for the consumer commands.
 
+### Duplicate literals
+
+`sc-lint lint duplicate-literals` reports every Rust string literal value that
+occurs more than once within a crate (`src/` and `tests/`), listing each
+occurrence. Unlike `identity-literals`, it needs no list of literals. It is not
+part of any built-in profile; a repository opts in with a table and a lint step:
+
+```toml
+[duplicate_literals]
+min_length = 1          # shortest value that is checked
+include_tests = true    # false: ignore test code
+exempt_patterns = []    # regular expressions that must match the whole value
+exempt_paths = []       # globs over repository-relative paths
+```
+
+Literals in attributes and macro arguments are checked; comments are not.
+`lint-duplicate-literals: allow-next-line` (or `allow-start`/`allow-end`)
+removes the covered occurrences from the count.
+
 ### Identity literals and captured output
 
 The 0.7.1 `identity-literals` check joins Rust string-literal arguments in a

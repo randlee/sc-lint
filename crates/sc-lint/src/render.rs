@@ -99,6 +99,7 @@ pub(crate) fn render_success_human(
         CommandId::LintFunctionLength
         | CommandId::LintLineCounts
         | CommandId::LintIdentityLiterals
+        | CommandId::LintDuplicateLiterals
         | CommandId::ViewFindings => data_str(data, "summary").map_or_else(
             || format!("{}: ok", context.command_id()),
             |summary| format!("{}: {summary}", context.command_id()),

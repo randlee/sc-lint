@@ -6439,6 +6439,13 @@ fn human_output_fields_present_in_json() {
             false,
         ),
         (
+            "lint.duplicate-literals",
+            &["lint", "duplicate-literals"],
+            json!({"status":"pass","summary":"no findings"}),
+            &["/command", "/data/summary"],
+            false,
+        ),
+        (
             "view.findings",
             &["view", "findings"],
             json!({"status":"pass","summary":"no findings"}),
@@ -6639,6 +6646,7 @@ fn every_command_id() -> Vec<crate::command::CommandId> {
         LintFull,
         LintFunctionLength,
         LintIdentityLiterals,
+        LintDuplicateLiterals,
         LintLineCounts,
         LintScBoundary,
         LintScPortability,

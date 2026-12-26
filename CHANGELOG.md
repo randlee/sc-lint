@@ -4,6 +4,12 @@ All notable changes to sc-lint are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `sc-lint lint duplicate-literals` reports every Rust string literal value that
+  occurs more than once within a crate, configured by `[duplicate_literals]`.
+  It is not part of any built-in profile.
+
 ## [0.8.9]
 
 ### Added
